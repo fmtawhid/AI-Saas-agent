@@ -122,6 +122,20 @@
                         </a>
                     </li>
                     <li>
+                        <a href="{{ route('merchant.agents.index') }}"
+                            class="flex items-center p-3 rounded-lg {{ request()->routeIs('merchant.agents.*') ? 'bg-primary-50 text-primary-700 border-l-4 border-primary-700' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900' }}">
+                            <i class="fas fa-robot mr-3"></i>
+                            AI Agents
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ route('merchant.chat.index') }}"
+                            class="flex items-center p-3 rounded-lg {{ request()->routeIs('merchant.chat.*') ? 'bg-primary-50 text-primary-700 border-l-4 border-primary-700' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900' }}">
+                            <i class="fas fa-comments mr-3"></i>
+                            AI Chat
+                        </a>
+                    </li>
+                    <li>
                         <a href="{{ route('merchant.settings.edit') }}"
                             class="flex items-center p-3 rounded-lg {{ request()->routeIs('merchant.setting.edit') ? 'bg-primary-50 text-primary-700 border-l-4 border-primary-700' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900' }}">
                             <i class="fas fa-tachometer-alt mr-3"></i>

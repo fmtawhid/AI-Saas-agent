@@ -61,4 +61,28 @@ class Merchant extends Authenticatable
             ->withPivot('joined_at')
             ->withCasts(['joined_at' => 'datetime']);
     }
+
+    /**
+     * Get all AI agents for this merchant
+     */
+    public function agents()
+    {
+        return $this->hasMany(Agent::class);
+    }
+
+    /**
+     * Get only boss-level agents (CEOs)
+     */
+    public function bossAgents()
+    {
+        return $this->agents()->whereNull('parent_id')->where('is_active', true);
+    }
+
+    /**
+     * Get agent chats for this merchant
+     */
+    public function agentChats()
+    {
+        return $this->hasMany(AgentChat::class);
+    }
 }
