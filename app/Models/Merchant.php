@@ -54,12 +54,12 @@ class Merchant extends Authenticatable
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * Get all projects owned by this merchant
+     */
     public function projects()
     {
-        return $this->belongsToMany(Project::class, 'merchant_project', 'merchant_id', 'project_id')
-            ->withTimestamps()
-            ->withPivot('joined_at')
-            ->withCasts(['joined_at' => 'datetime']);
+        return $this->hasMany(Project::class);
     }
 
     /**

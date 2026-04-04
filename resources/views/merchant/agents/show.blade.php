@@ -1,6 +1,15 @@
 @extends('merchant.layout.layout')
 
 @section('content')
+<style>
+    .transition-transform {
+        transition: transform 0.3s ease-in-out;
+    }
+    
+    .rotate-90 {
+        transform: rotate(90deg);
+    }
+</style>
     <main class="flex-1 overflow-y-auto p-4 md:p-6">
         <div class="container mx-auto px-4 max-w-6xl">
             <!-- Header with Back Button -->
@@ -268,28 +277,111 @@
             <!-- Recent Chats Section -->
             @if($recentChats->count() > 0)
                 <div class="bg-white rounded-lg shadow-md p-6">
-                    <h3 class="text-lg font-bold mb-4 pb-2 border-b">Recent Conversations</h3>
+                    <div class="flex justify-between items-center mb-4 pb-2 border-b">
+                        <h3 class="text-lg font-bold">Conversation History</h3>
+                        <button onclick="toggleAllConversations()" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-sm">
+                            <i class="fas fa-expand mr-1"></i> Show All
+                        </button>
+                    </div>
                     
-                    <div class="space-y-4">
-                        @foreach($recentChats as $chat)
-                            <div class="p-4 bg-gray-50 rounded border border-gray-200">
-                                <div class="flex justify-between items-start mb-2">
-                                    <span class="inline-block {{ $chat->sender_role === 'user' ? 'bg-blue-100 text-blue-800' : 'bg-green-100 text-green-800' }} px-3 py-1 rounded text-xs font-semibold">
-                                        {{ ucfirst($chat->sender_role) }}
-                                    </span>
-                                    <span class="text-xs text-gray-500">{{ $chat->created_at->diffForHumans() }}</span>
+                    <!-- Conversations Grouped by Session -->
+                    <div id="conversations-container" class="space-y-4">
+                        @php
+                            // Group messages by session_id
+                            $groupedChats = $recentChats->groupBy('session_id');
+                            $sessionCount = $groupedChats->count();
+                        @endphp
+
+                        @forelse($groupedChats as $sessionId => $messages)
+                            @php
+                                $messageCount = $messages->count();
+                                $firstMessage = $messages->first();
+                                $lastMessage = $messages->last();
+                                $sessionLabel = $sessionId ?? 'Unsaved Session';
+                                $displaySessionLabel = $sessionId ? substr($sessionId, 0, 8) . '...' : 'Unsaved';
+                            @endphp
+                            
+                            <div class="border border-gray-300 rounded-lg overflow-hidden">
+                                <!-- Session Header (Collapsible) -->
+                                <div class="bg-gradient-to-r from-blue-50 to-purple-50 p-4 cursor-pointer hover:from-blue-100 hover:to-purple-100 transition" 
+                                     onclick="toggleSession('session-{{ $loop->index }}')">
+                                    <div class="flex justify-between items-center">
+                                        <div class="flex-1">
+                                            <div class="flex items-center gap-2">
+                                                <i class="fas fa-chevron-right transition-transform" id="toggle-session-{{ $loop->index }}"></i>
+                                                <span class="font-semibold text-gray-800">Session {{ $loop->iteration }}</span>
+                                                <span class="bg-blue-200 text-blue-800 px-2 py-0.5 rounded text-xs font-bold">{{ $messageCount }} messages</span>
+                                            </div>
+                                            <p class="text-xs text-gray-600 mt-1 ml-6">
+                                                ID: {{ $displaySessionLabel }} • 
+                                                First: {{ $firstMessage->created_at->format('M d, H:i') }} • 
+                                                Last: {{ $lastMessage->created_at->diffForHumans() }}
+                                            </p>
+                                        </div>
+                                        <div class="text-right">
+                                            <p class="text-2xl font-bold text-gray-400">{{ $messageCount }}</p>
+                                            <p class="text-xs text-gray-600">messages</p>
+                                        </div>
+                                    </div>
                                 </div>
-                                <p class="text-gray-800 text-sm">{{ Str::limit($chat->message, 200) }}</p>
+
+                                <!-- Messages Table (Collapsible Content) -->
+                                <div id="session-{{ $loop->index }}" class="hidden">
+                                    <div class="overflow-x-auto">
+                                        <table class="w-full text-sm">
+                                            <thead class="bg-gray-100 border-b-2 border-gray-300">
+                                                <tr>
+                                                    <th class="px-4 py-2 text-left font-semibold text-gray-700">#</th>
+                                                    <th class="px-4 py-2 text-left font-semibold text-gray-700">Sender</th>
+                                                    <th class="px-4 py-2 text-left font-semibold text-gray-700">Message</th>
+                                                    <th class="px-4 py-2 text-left font-semibold text-gray-700">Time</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach($messages as $message)
+                                                    <tr class="border-b border-gray-200 hover:bg-gray-50 transition">
+                                                        <td class="px-4 py-2 text-gray-600 font-mono text-xs">{{ $loop->iteration }}</td>
+                                                        <td class="px-4 py-2">
+                                                            <span class="inline-block {{ $message->sender_role === 'user' ? 'bg-blue-100 text-blue-800' : 'bg-green-100 text-green-800' }} px-2 py-1 rounded text-xs font-bold">
+                                                                {{ $message->sender_role === 'user' ? '👤 User' : '🤖 ' . $agent->name }}
+                                                            </span>
+                                                        </td>
+                                                        <td class="px-4 py-2 text-gray-800 max-w-2xl">
+                                                            <div class="line-clamp-2 text-gray-700">{{ $message->message }}</div>
+                                                            @if(strlen($message->message) > 150)
+                                                                <button onclick="showFullMessage({{ $message->id }}, window.event)" class="text-blue-600 hover:underline text-xs mt-1">
+                                                                    Show more...
+                                                                </button>
+                                                            @endif
+                                                        </td>
+                                                        <td class="px-4 py-2 text-gray-600 text-xs whitespace-nowrap">
+                                                            {{ $message->created_at->format('M d, H:i:s') }}
+                                                        </td>
+                                                    </tr>
+                                                @endforeach
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
                             </div>
-                        @endforeach
+                        @empty
+                            <div class="text-center py-8 text-gray-500">
+                                <i class="fas fa-inbox text-4xl mb-2"></i>
+                                <p>No conversations yet</p>
+                            </div>
+                        @endforelse
                     </div>
 
-                    <div class="mt-4 text-center">
-                        <a href="{{ route('merchant.chat.index') }}"
-                            class="text-blue-600 hover:text-blue-800 font-semibold">
-                            View Full Conversation History
-                        </a>
-                    </div>
+                    <!-- Load More Button -->
+                    @if($agent->chats()->count() > $recentChats->count())
+                        <div class="mt-6 text-center">
+                            <a href="{{ route('merchant.chat.index') }}"
+                                class="inline-block text-blue-600 hover:text-blue-800 font-semibold px-4 py-2 border border-blue-600 rounded-lg hover:bg-blue-50 transition">
+                                <i class="fas fa-comments mr-2"></i>
+                                View All {{ $agent->chats()->count() }} Messages in Chat
+                            </a>
+                        </div>
+                    @endif
                 </div>
             @endif
         </div>
@@ -343,6 +435,112 @@
                 document.getElementById('content-input').required = true;
                 document.getElementById('url-input').removeAttribute('required');
             }
+        }
+
+        // Conversation collapsing functionality
+        function toggleSession(sessionId) {
+            const element = document.getElementById(sessionId);
+            const toggleIcon = document.getElementById('toggle-' + sessionId);
+            
+            if (element.classList.contains('hidden')) {
+                element.classList.remove('hidden');
+                toggleIcon.classList.add('rotate-90');
+            } else {
+                element.classList.add('hidden');
+                toggleIcon.classList.remove('rotate-90');
+            }
+        }
+
+        function toggleAllConversations() {
+            const containers = document.querySelectorAll('[id^="session-"]');
+            const toggleIcons = document.querySelectorAll('[id^="toggle-session-"]');
+            
+            let allShown = true;
+            containers.forEach(el => {
+                if (el.classList.contains('hidden')) {
+                    allShown = false;
+                }
+            });
+
+            if (allShown) {
+                // Hide all
+                containers.forEach(el => el.classList.add('hidden'));
+                toggleIcons.forEach(icon => icon.classList.remove('rotate-90'));
+            } else {
+                // Show all
+                containers.forEach(el => el.classList.remove('hidden'));
+                toggleIcons.forEach(icon => icon.classList.add('rotate-90'));
+            }
+        }
+
+        // Show full message in modal
+        function showFullMessage(messageId, event) {
+            event.stopPropagation();
+            
+            // Find the message row and get the full text
+            const row = event.target.closest('tr');
+            const messageCell = row.querySelector('td:nth-child(3) div');
+            const fullText = messageCell.textContent.trim();
+            
+            // Get sender info
+            const senderBadge = row.querySelector('td:nth-child(2) span').textContent;
+            const timeCell = row.querySelector('td:nth-child(4)').textContent.trim();
+            
+            // Create and show modal
+            const modal = document.createElement('div');
+            modal.className = 'fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4';
+            modal.innerHTML = `
+                <div class="bg-white rounded-lg shadow-lg max-w-2xl w-full max-h-96 overflow-y-auto p-6">
+                    <div class="flex justify-between items-start mb-4">
+                        <h2 class="text-xl font-bold text-gray-900">Full Message</h2>
+                        <button onclick="this.closest('.fixed').remove()" class="text-gray-500 hover:text-gray-700 text-2xl font-bold">
+                            ×
+                        </button>
+                    </div>
+                    
+                    <div class="mb-4 pb-4 border-b border-gray-200">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-sm font-semibold text-gray-600">${senderBadge}</span>
+                            <span class="text-xs text-gray-500">${timeCell}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="text-gray-800 whitespace-pre-wrap text-sm font-mono bg-gray-50 p-4 rounded border border-gray-200">
+${escapeHtml(fullText)}
+                    </div>
+                    
+                    <div class="mt-4 flex gap-2">
+                        <button onclick="copyToClipboard('${escapeHtml(fullText)}')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded text-sm font-semibold transition">
+                            <i class="fas fa-copy mr-2"></i> Copy
+                        </button>
+                        <button onclick="this.closest('.fixed').remove()" class="bg-gray-400 hover:bg-gray-500 text-white px-4 py-2 rounded text-sm font-semibold transition">
+                            Close
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(modal);
+            modal.onclick = function(e) {
+                if (e.target === modal) modal.remove();
+            };
+        }
+
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                alert('Message copied to clipboard!');
+            }).catch(err => {
+                alert('Failed to copy: ' + err.message);
+            });
+        }
+
+        function escapeHtml(unsafe) {
+            return unsafe
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
         }
     </script>
 @endsection

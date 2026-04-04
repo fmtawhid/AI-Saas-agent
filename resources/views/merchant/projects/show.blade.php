@@ -2,7 +2,7 @@
 
 @section('content')
 <main class="flex-1 overflow-y-auto p-4 md:p-6 bg-gray-50">
-    <div class="max-w-4xl mx-auto">
+    <div class="max-w-6xl mx-auto">
         <!-- Back Button -->
         <a href="{{ route('merchant.projects.index') }}" class="inline-flex items-center text-primary-600 hover:text-primary-700 mb-6">
             <i class="fas fa-arrow-left mr-2"></i> Back to Projects
@@ -13,13 +13,6 @@
             <div class="mb-4 p-4 bg-green-100 text-green-700 rounded-lg flex justify-between items-center">
                 <span>{{ session('success') }}</span>
                 <button onclick="this.parentElement.style.display='none'" class="text-green-700 font-bold">×</button>
-            </div>
-        @endif
-
-        @if(session('error'))
-            <div class="mb-4 p-4 bg-red-100 text-red-700 rounded-lg flex justify-between items-center">
-                <span>{{ session('error') }}</span>
-                <button onclick="this.parentElement.style.display='none'" class="text-red-700 font-bold">×</button>
             </div>
         @endif
 
@@ -35,25 +28,34 @@
                     </div>
                 @endif
 
-                <!-- Join Status Badge -->
+                <!-- Status Badge -->
                 <div class="absolute top-4 right-4">
-                    @if($isJoined)
-                        <div class="bg-green-500 text-white px-4 py-2 rounded-full font-semibold flex items-center">
-                            <i class="fas fa-check mr-2"></i> You Joined
-                        </div>
-                    @else
-                        <div class="bg-blue-500 text-white px-4 py-2 rounded-full font-semibold flex items-center">
-                            <i class="fas fa-users mr-2"></i> {{ $joinedCount }} Merchant(s)
-                        </div>
-                    @endif
+                    <div class="bg-blue-500 text-white px-4 py-2 rounded-full font-semibold">
+                        {{ ucfirst($project->status) }}
+                    </div>
                 </div>
             </div>
 
             <!-- Content -->
             <div class="p-8">
-                <h1 class="text-4xl font-bold text-gray-800 mb-2">{{ $project->title ?? 'Untitled Project' }}</h1>
-                
-                <p class="text-gray-600 text-lg mb-6">{{ $project->description ?? 'No description available' }}</p>
+                <div class="flex justify-between items-start mb-4">
+                    <div>
+                        <h1 class="text-4xl font-bold text-gray-800 mb-2">{{ $project->title ?? 'Untitled Project' }}</h1>
+                        <p class="text-gray-600 text-lg">{{ $project->description ?? 'No description available' }}</p>
+                    </div>
+                    <div class="flex gap-3">
+                        <a href="{{ route('merchant.projects.edit', $project->id) }}" class="px-4 py-2 bg-yellow-500 hover:bg-yellow-600 text-white font-semibold rounded-lg transition duration-300">
+                            <i class="fas fa-edit mr-2"></i>Edit
+                        </a>
+                        <form action="{{ route('merchant.projects.destroy', $project->id) }}" method="POST" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete this project?');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="px-4 py-2 bg-red-500 hover:bg-red-600 text-white font-semibold rounded-lg transition duration-300">
+                                <i class="fas fa-trash mr-2"></i>Delete
+                            </button>
+                        </form>
+                    </div>
+                </div>
 
                 <!-- Project Details Grid -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8 py-6 border-y border-gray-200">
@@ -122,32 +124,77 @@
                         </a>
                     </div>
                 @endif
+            </div>
+        </div>
 
-                <!-- Participants Info -->
-                <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-8">
-                    <div class="flex items-center">
-                        <i class="fas fa-users text-blue-600 text-xl mr-3"></i>
-                        <div>
-                            <p class="font-semibold text-gray-800">{{ $joinedCount }} merchant(s) already joined</p>
-                            <p class="text-sm text-gray-600">Join this project to collaborate</p>
-                        </div>
-                    </div>
+        <!-- Tasks Section -->
+        <div class="bg-white rounded-lg shadow-lg p-6">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-2xl font-bold text-gray-800 flex items-center">
+                    <i class="fas fa-tasks text-primary-600 mr-2"></i> Tasks
+                </h3>
+                <span class="text-sm font-semibold text-gray-600">{{ $project->tasks->count() }} total</span>
+            </div>
+
+            @if($project->tasks->count() > 0)
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-gray-100">
+                            <tr>
+                                <th class="px-4 py-2 text-left text-gray-700 font-semibold">Title</th>
+                                <th class="px-4 py-2 text-left text-gray-700 font-semibold">Status</th>
+                                <th class="px-4 py-2 text-left text-gray-700 font-semibold">Priority</th>
+                                <th class="px-4 py-2 text-left text-gray-700 font-semibold">Due Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($project->tasks as $task)
+                                <tr class="border-b hover:bg-gray-50">
+                                    <td class="px-4 py-3 text-gray-800">{{ $task->title }}</td>
+                                    <td class="px-4 py-3">
+                                        <span class="px-3 py-1 rounded-full text-xs font-semibold
+                                            @if($task->status == 'completed') bg-green-100 text-green-700
+                                            @elseif($task->status == 'in_progress') bg-blue-100 text-blue-700
+                                            @elseif($task->status == 'on_hold') bg-yellow-100 text-yellow-700
+                                            @else bg-gray-100 text-gray-700
+                                            @endif
+                                        ">
+                                            {{ ucfirst(str_replace('_', ' ', $task->status)) }}
+                                        </span>
+                                    </td>
+                                    <td class="px-4 py-3">
+                                        <span class="px-3 py-1 rounded-full text-xs font-semibold
+                                            @if($task->priority == 'urgent') bg-red-100 text-red-700
+                                            @elseif($task->priority == 'high') bg-orange-100 text-orange-700
+                                            @elseif($task->priority == 'medium') bg-blue-100 text-blue-700
+                                            @else bg-gray-100 text-gray-700
+                                            @endif
+                                        ">
+                                            {{ ucfirst($task->priority) }}
+                                        </span>
+                                    </td>
+                                    <td class="px-4 py-3 text-gray-600">
+                                        @if($task->due_date)
+                                            {{ $task->due_date->format('M d, Y') }}
+                                        @else
+                                            —
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
                 </div>
-
-                <!-- Action Buttons -->
-                <div class="flex gap-4">
-                    @if($isJoined)
-                        <form action="{{ route('merchant.projects.leave', $project->id) }}" method="POST" class="flex-1">
-                            @csrf
-                            <button type="submit" class="w-full px-8 py-3 bg-red-500 hover:bg-red-600 text-white font-bold rounded-lg transition duration-300" onclick="return confirm('Are you sure you want to leave this project?')">
-                                <i class="fas fa-sign-out-alt mr-2"></i> Leave Project
-                            </button>
-                        </form>
-                    @else
-                        <form action="{{ route('merchant.projects.join', $project->id) }}" method="POST" class="flex-1">
-                            @csrf
-                            <button type="submit" class="w-full px-8 py-3 bg-primary-600 hover:bg-primary-700 text-white font-bold rounded-lg transition duration-300">
-                                <i class="fas fa-sign-in-alt mr-2"></i> Join Project
+            @else
+                <div class="text-center py-8">
+                    <i class="fas fa-inbox text-gray-300 text-4xl mb-2"></i>
+                    <p class="text-gray-600">No tasks yet. Create one to get started!</p>
+                </div>
+            @endif
+        </div>
+    </div>
+</main>
+@endsection
                             </button>
                         </form>
                     @endif

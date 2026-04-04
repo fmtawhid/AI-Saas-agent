@@ -4,12 +4,15 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Project extends Model
 {
     use HasFactory;
 
     protected $fillable = [
+        'merchant_id',
         'title',
         'image',
         'description',
@@ -18,6 +21,8 @@ class Project extends Model
         'end_date',
         'total_funding',
         'investor',
+        'status',
+        'created_by',
     ];
 
     protected function casts(): array
@@ -29,15 +34,18 @@ class Project extends Model
         ];
     }
 
-    public function merchants()
+    /**
+     * The merchant that owns this project
+     */
+    public function merchant(): BelongsTo
     {
-        return $this->belongsToMany(Merchant::class, 'merchant_project', 'project_id', 'merchant_id')
-            ->withTimestamps()
-            ->withPivot('joined_at')
-            ->withCasts(['joined_at' => 'datetime']);
+        return $this->belongsTo(Merchant::class);
     }
 
-    public function tasks()
+    /**
+     * Get all tasks for this project
+     */
+    public function tasks(): HasMany
     {
         return $this->hasMany(Task::class);
     }

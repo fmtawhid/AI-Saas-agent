@@ -17,13 +17,10 @@ Route::middleware(['auth','merchant'])->prefix('merchant')->name('merchant.')->g
     Route::get('/debug/api-config', [\App\Http\Controllers\Merchant\DebugController::class, 'checkApiConfig'])->name('debug.api-config');
     Route::get('/debug/test-endpoint', [\App\Http\Controllers\Merchant\DebugController::class, 'testOpenRouterEndpoint'])->name('debug.test-endpoint');
     Route::get('/debug/test-chat', [\App\Http\Controllers\Merchant\DebugController::class, 'testChatEndpoint'])->name('debug.test-chat');
+    Route::get('/debug/chat-history', [\App\Http\Controllers\Merchant\DebugChatController::class, 'testChatHistory'])->name('debug.chat-history');
 
-    // Projects Routes
-    Route::get('/projects', [ProjectsController::class, 'index'])->name('projects.index');
-    Route::get('/projects/{id}', [ProjectsController::class, 'show'])->name('projects.show');
-    Route::post('/projects/{id}/join', [ProjectsController::class, 'join'])->name('projects.join');
-    Route::post('/projects/{id}/leave', [ProjectsController::class, 'leave'])->name('projects.leave');
-    Route::get('/my-projects', [ProjectsController::class, 'myProjects'])->name('projects.my');
+    // Projects Routes (CRUD operations owned by merchant)
+    Route::resource('projects', ProjectsController::class);
 
     // AI Agents Routes
     Route::resource('agents', AgentController::class);

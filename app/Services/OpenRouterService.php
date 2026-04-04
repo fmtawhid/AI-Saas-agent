@@ -22,7 +22,7 @@ class OpenRouterService
     /**
      * Default model from environment or fallback
      */
-    private string $defaultModel = 'meta-llama/llama-3.3-70b-instruct:free';
+    private string $defaultModel = 'google/gemma-3-12b-it:free';
 
     /**
      * Agent instance for context
@@ -98,13 +98,13 @@ class OpenRouterService
                 'max_tokens' => $this->agent->settings['max_tokens'] ?? 1024,
             ];
 
-            // Call OpenRouter
+            // Call OpenRouter with increased timeout
             $response = Http::withHeaders([
                 'Authorization' => "Bearer {$this->apiKey}",
                 'HTTP-Referer' => config('app.url'),
                 'X-Title' => 'AI-SaaS-Agent',
                 'Content-Type' => 'application/json',
-            ])->timeout(30)->post(self::API_ENDPOINT, $payload);
+            ])->timeout(120)->connectTimeout(30)->post(self::API_ENDPOINT, $payload);
 
             if (!$response->successful()) {
                 // Parse error response - try to get meaningful message
@@ -183,9 +183,26 @@ class OpenRouterService
                 ],
             ];
         } catch (Exception $e) {
+            $errorMsg = $e->getMessage();
+            
+            // Handle timeout errors specifically
+            if (strpos($errorMsg, 'timed out') !== false || strpos($errorMsg, 'timeout') !== false) {
+                return [
+                    'success' => false,
+                    'message' => 'API request timed out. The service may be slow. Please try again.',
+                ];
+            }
+            
+            // Log error for debugging
+            \Log::error('OpenRouter Service Error', [
+                'error' => $errorMsg,
+                'agent_id' => $this->agent?->id,
+                'model' => $this->agent?->model_name,
+            ]);
+            
             return [
                 'success' => false,
-                'message' => 'Error: ' . $e->getMessage(),
+                'message' => 'Service error: ' . $errorMsg,
             ];
         }
     }
@@ -199,7 +216,8 @@ class OpenRouterService
      */
     private function buildConversationContext(string $sessionId): array
     {
-        return $this->agent->getFormattedConversationHistory($sessionId, 10);
+        // Limit to 5 recent messages to reduce payload size and avoid 400 errors
+        return $this->agent->getFormattedConversationHistory($sessionId, 5);
     }
 
     /**

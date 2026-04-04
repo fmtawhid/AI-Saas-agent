@@ -95,7 +95,13 @@ class AgentController extends Controller
         $this->authorize('view', $agent);
 
         $agent->load('subAgents', 'knowledge', 'chats');
-        $recentChats = $agent->chats()->latest()->limit(10)->get();
+        // Fetch more chats for better history display
+        $recentChats = $agent->chats()
+            ->orderBy('session_id')
+            ->orderBy('created_at')
+            ->latest('created_at')
+            ->limit(100)
+            ->get();
 
         return view('merchant.agents.show', compact('agent', 'recentChats'));
     }

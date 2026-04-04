@@ -1,0 +1,44 @@
+<!-- CONVERSATION HISTORY TABLE VIEW PREVIEW -->
+
+The "Conversation History" section on the Agent Detail page now displays as follows:
+
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ Conversation History                                    [Show All] Button        │
+└────────────────────────────────────────────────────────────────────────────────┘
+
+┌─ Session 1                                      [3 messages] ─────────────────┐
+│ ID: 550e8400... • First: Jan 14, 10:00 • Last: 5 minutes ago       3 messages│
+├─────┬──────────────────┬────────────────────────────────────────────┬──────────┤
+│  #  │ Sender           │ Message                                    │ Time     │
+├─────┼──────────────────┼────────────────────────────────────────────┼──────────┤
+│  1  │ 👤 User          │ hey                                        │ 10:00:00 │
+├─────┼──────────────────┼────────────────────────────────────────────┼──────────┤
+│  2  │ 🤖 CTO Agent     │ Hello. I'm the Chief Technology Officer... │ 10:01:00 │
+│     │                  │ [Show more...]                             │          │
+├─────┼──────────────────┼────────────────────────────────────────────┼──────────┤
+│  3  │ 👤 User          │ do you know laravel                        │ 10:02:00 │
+└─────┴──────────────────┴────────────────────────────────────────────┴──────────┘
+
+┌─ Session 2                                     [15 messages] ─────────────────┐
+│ ID: a1b2c3d4... • First: Jan 13, 14:30 • Last: 2 days ago        15 messages│
+├─────┬──────────────────┬────────────────────────────────────────────┬──────────┤
+│  #  │ Sender           │ Message                                    │ Time     │
+├─────┼──────────────────┼────────────────────────────────────────────┼──────────┤
+│  1  │ 👤 User          │ hello who are you                          │ 14:30:00 │
+├─────┼──────────────────┼────────────────────────────────────────────┼──────────┤
+│  2  │ 🤖 CTO Agent     │ I'm the Chief Technology Officer at...    │ 14:31:00 │
+│     │                  │ [Show more...]                             │          │
+│ ...                                                                              │
+└─────┴──────────────────┴────────────────────────────────────────────┴──────────┘
+
+FEATURES:
+✅ Collapsible sections (click header to expand/collapse)
+✅ "Show All" button to expand/collapse all at once
+✅ Individual message view with numbered rows
+✅ Sender badge (👤 User / 🤖 Agent Name)
+✅ Message timestamp
+✅ Line clamping for long messages
+✅ "Show more..." link for full message preview modal
+✅ Copy button in modal to copy message to clipboard
+✅ Supports 100+ messages per session
+✅ Sessions grouped by session_id

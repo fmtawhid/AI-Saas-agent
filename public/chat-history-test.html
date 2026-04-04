@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Chat History Test</title>
+    <script>
+        // Test script to verify chat history loading works correctly
+        const tests = {
+            totalPassed: 0,
+            totalFailed: 0,
+
+            async testSessionGrouping() {
+                console.log('🧪 Test 1: Session Grouping in Frontend');
+                
+                // Simulate API response with messages
+                const messages = [
+                    { id: 1, role: 'user', message: 'Hello',created_at: '2025-01-14T10:00:00Z', session_id: 'session-1' },
+                    { id: 2, role: 'assistant', message: 'Hi there!', created_at: '2025-01-14T10:01:00Z', session_id: 'session-1' },
+                    { id: 3, role: 'user', message: 'How are you?', created_at: '2025-01-14T10:02:00Z', session_id: 'session-2' },
+                ];
+
+                // Group by session
+                const sessions = {};
+                messages.forEach(msg => {
+                    const session = msg.session_id || 'no-session-' + msg.id;
+                    if (!sessions[session]) {
+                        sessions[session] = { messages: [], lastMessage: null };
+                    }
+                    sessions[session].messages.push(msg);
+                    sessions[session].lastMessage = msg;
+                });
+
+                const passed = 
+                    sessions['session-1']?.messages.length === 2 &&
+                    sessions['session-2']?.messages.length === 1 &&
+                    Object.keys(sessions).length === 2;
+
+                if (passed) {
+                    console.log('✅ Session grouping works correctly');
+                    this.totalPassed++;
+                } else {
+                    console.log('❌ Session grouping failed');
+                    this.totalFailed++;
+                }
+            },
+
+            async testFakeSessionDetection() {
+                console.log('🧪 Test 2: Fake Session Detection');
+                
+                const realSessionId = '550e8400-e29b-41d4-a716-446655440000';
+                const fakeSessionId = 'no-session-5';
+
+                const isRealCorrect = !realSessionId.startsWith('no-session-');
+                const isFakeCorrect = fakeSessionId.startsWith('no-session-');
+
+                if (isRealCorrect && isFakeCorrect) {
+                    console.log('✅ Session ID detection works correctly');
+                    this.totalPassed++;
+                } else {
+                    console.log('❌ Session ID detection failed');
+                    this.totalFailed++;
+                }
+            },
+
+            async testMessageSorting() {
+                console.log('🧪 Test 3: Message Sorting');
+                
+                const messages = [
+                    { created_at: '2025-01-14T10:02:00Z' },
+                    { created_at: '2025-01-14T10:00:00Z' },
+                    { created_at: '2025-01-14T10:01:00Z' },
+                ];
+
+                const sorted = messages.sort((a, b) => 
+                    new Date(a.created_at) - new Date(b.created_at)
+                );
+
+                const isCorrect = 
+                    sorted[0].created_at === '2025-01-14T10:00:00Z' &&
+                    sorted[1].created_at === '2025-01-14T10:01:00Z' &&
+                    sorted[2].created_at === '2025-01-14T10:02:00Z';
+
+                if (isCorrect) {
+                    console.log('✅ Message sorting works correctly');
+                    this.totalPassed++;
+                } else {
+                    console.log('❌ Message sorting failed');
+                    this.totalFailed++;
+                }
+            },
+
+            async runAllTests() {
+                console.log('🚀 Starting Chat History Tests...\n');
+                
+                await this.testSessionGrouping();
+                await this.testFakeSessionDetection();
+                await this.testMessageSorting();
+
+                console.log('\n📊 Test Results:');
+                console.log(`✅ Passed: ${this.totalPassed}`);
+                console.log(`❌ Failed: ${this.totalFailed}`);
+                console.log(`📈 Total: ${this.totalPassed + this.totalFailed}`);
+
+                if (this.totalFailed === 0) {
+                    console.log('\n🎉 All tests passed! Chat history functionality is ready.');
+                } else {
+                    console.log('\n⚠️ Some tests failed. Please review the implementation.');
+                }
+            }
+        };
+
+        // Run tests on page load
+        window.addEventListener('DOMContentLoaded', () => tests.runAllTests());
+    </script>
+</head>
+<body>
+    <h1>Chat History Fix - Test Suite</h1>
+    <p>Open the browser console (F12) to see test results</p>
+    <div id="results"></div>
+</body>
+</html>

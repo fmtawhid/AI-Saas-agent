@@ -6,11 +6,11 @@
         <!-- Header -->
         <div class="flex justify-between items-center mb-6">
             <div>
-                <h2 class="text-3xl font-bold text-gray-800">Browse Projects</h2>
-                <p class="text-gray-600 mt-1">Discover and join available projects</p>
+                <h2 class="text-3xl font-bold text-gray-800">My Projects</h2>
+                <p class="text-gray-600 mt-1">Manage your projects and tasks</p>
             </div>
-            <a href="{{ route('merchant.projects.my') }}" class="px-6 py-2 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-lg shadow-md transition duration-300">
-                My Projects
+            <a href="{{ route('merchant.projects.create') }}" class="px-6 py-2 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-lg shadow-md transition duration-300">
+                <i class="fas fa-plus mr-2"></i>Create Project
             </a>
         </div>
 
@@ -43,12 +43,10 @@
                             </div>
                         @endif
                         
-                        <!-- Badge for joined status -->
-                        @if(in_array($project->id, $joinedProjectIds))
-                            <div class="absolute top-3 right-3 bg-green-500 text-white px-3 py-1 rounded-full text-xs font-semibold flex items-center">
-                                <i class="fas fa-check mr-1"></i> Joined
-                            </div>
-                        @endif
+                        <!-- Status Badge -->
+                        <div class="absolute top-3 right-3 bg-blue-500 text-white px-3 py-1 rounded-full text-xs font-semibold">
+                            {{ ucfirst($project->status) }}
+                        </div>
                     </div>
 
                     <!-- Content -->
@@ -66,49 +64,46 @@
                                 </div>
                             @endif
 
+                            <div class="flex items-center">
+                                <i class="fas fa-tasks text-primary-600 mr-2 w-4"></i>
+                                <span>{{ $project->tasks->count() }} tasks</span>
+                            </div>
+
                             @if($project->total_funding)
                                 <div class="flex items-center">
                                     <i class="fas fa-dollar-sign text-primary-600 mr-2 w-4"></i>
                                     <span>${{ number_format($project->total_funding, 0) }}</span>
                                 </div>
                             @endif
-
-                            @if($project->investor)
-                                <div class="flex items-center">
-                                    <i class="fas fa-building text-primary-600 mr-2 w-4"></i>
-                                    <span class="truncate">{{ Str::limit($project->investor, 30) }}</span>
-                                </div>
-                            @endif
                         </div>
 
                         <!-- Action Buttons -->
                         <div class="flex gap-2">
-                            <a href="{{ route('merchant.projects.show', $project->id) }}" class="flex-1 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-lg transition duration-300 text-center">
-                                View
+                            <a href="{{ route('merchant.projects.show', $project->id) }}" class="flex-1 px-3 py-2 bg-blue-500 hover:bg-blue-600 text-white font-semibold rounded-lg transition duration-300 text-center text-sm">
+                                <i class="fas fa-eye mr-1"></i>View
                             </a>
                             
-                            @if(in_array($project->id, $joinedProjectIds))
-                                <form action="{{ route('merchant.projects.leave', $project->id) }}" method="POST" style="display: inline;">
-                                    @csrf
-                                    <button type="submit" class="flex-1 px-4 py-2 bg-red-500 hover:bg-red-600 text-white font-semibold rounded-lg transition duration-300">
-                                        Leave
-                                    </button>
-                                </form>
-                            @else
-                                <form action="{{ route('merchant.projects.join', $project->id) }}" method="POST" style="display: inline;">
-                                    @csrf
-                                    <button type="submit" class="flex-1 px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-lg transition duration-300">
-                                        Join
-                                    </button>
-                                </form>
-                            @endif
+                            <a href="{{ route('merchant.projects.edit', $project->id) }}" class="flex-1 px-3 py-2 bg-yellow-500 hover:bg-yellow-600 text-white font-semibold rounded-lg transition duration-300 text-center text-sm">
+                                <i class="fas fa-edit mr-1"></i>Edit
+                            </a>
+                            
+                            <form action="{{ route('merchant.projects.destroy', $project->id) }}" method="POST" style="display: inline; flex: 1;" onsubmit="return confirm('Are you sure you want to delete this project?');">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="w-full px-3 py-2 bg-red-500 hover:bg-red-600 text-white font-semibold rounded-lg transition duration-300 text-sm">
+                                    <i class="fas fa-trash mr-1"></i>Delete
+                                </button>
+                            </form>
                         </div>
                     </div>
                 </div>
             @empty
                 <div class="col-span-full text-center py-12">
                     <i class="fas fa-inbox text-gray-300 text-5xl mb-4"></i>
-                    <p class="text-gray-600 text-lg">No projects available yet</p>
+                    <p class="text-gray-600 text-lg mb-4">No projects yet</p>
+                    <a href="{{ route('merchant.projects.create') }}" class="px-6 py-2 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-lg">
+                        Create Your First Project
+                    </a>
                 </div>
             @endforelse
         </div>

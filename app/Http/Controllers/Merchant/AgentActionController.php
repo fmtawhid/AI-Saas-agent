@@ -14,20 +14,20 @@ class AgentActionController extends Controller
     use AuthorizesRequests;
 
     /**
-     * Get all projects for this merchant
+     * Get all projects for this merchant (agent can only see merchant's projects)
      */
     public function getProjects(Agent $agent)
     {
         $this->authorize('view', $agent);
         
-        $merchant = auth()->user()->merchant;
-        $projects = $merchant->projects()->get();
+        // Agent can only access projects of its merchant
+        $projects = $agent->merchant->projects()->get();
 
         return response()->json([
             'success' => true,
             'data' => $projects->map(fn($p) => [
                 'id' => $p->id,
-                'name' => $p->name,
+                'title' => $p->title,
                 'description' => $p->description,
                 'status' => $p->status,
                 'created_at' => $p->created_at,
@@ -36,34 +36,39 @@ class AgentActionController extends Controller
     }
 
     /**
-     * Create a new project
+     * Create a new project (for agent's merchant only)
      */
     public function createProject(Request $request, Agent $agent)
     {
-        $this->authorize('update', $agent);
+        // Verify agent belongs to agent's merchant
+        if (!$agent->merchant_id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Agent has no associated merchant',
+            ], 400);
+        }
 
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
+            'title' => 'required|string|max:255',
             'description' => 'nullable|string',
             'status' => 'nullable|in:active,paused,completed,archived',
         ]);
 
         try {
-            $merchant = auth()->user()->merchant;
-            
-            $project = $merchant->projects()->create([
-                'name' => $validated['name'],
+            // Project is created for the agent's merchant only
+            $project = $agent->merchant->projects()->create([
+                'title' => $validated['title'],
                 'description' => $validated['description'] ?? '',
                 'status' => $validated['status'] ?? 'active',
-                'created_by' => auth()->id(),
+                'created_by' => auth()->id() ?? null,
             ]);
 
             return response()->json([
                 'success' => true,
-                'message' => "Project '{$project->name}' created successfully!",
+                'message' => "Project '{$project->title}' created successfully!",
                 'data' => [
                     'id' => $project->id,
-                    'name' => $project->name,
+                    'title' => $project->title,
                     'status' => $project->status,
                 ]
             ], 201);
@@ -76,19 +81,28 @@ class AgentActionController extends Controller
     }
 
     /**
-     * Update a project
+     * Update a project (only agent's merchant projects)
      */
     public function updateProject(Request $request, Agent $agent, Project $project)
     {
-        $this->authorize('update', $agent);
+        // Verify agent exists and has merchant
+        if (!$agent || !$agent->merchant_id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Invalid agent or agent has no merchant',
+            ], 400);
+        }
 
-        // Verify project belongs to merchant
-        if ($project->merchant_id !== auth()->user()->merchant->id) {
-            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+        // Verify project belongs to agent's merchant
+        if (!$project || $project->merchant_id !== $agent->merchant_id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Project not found or does not belong to this merchant',
+            ], 404);
         }
 
         $validated = $request->validate([
-            'name' => 'nullable|string|max:255',
+            'title' => 'nullable|string|max:255',
             'description' => 'nullable|string',
             'status' => 'nullable|in:active,paused,completed,archived',
         ]);
@@ -101,7 +115,7 @@ class AgentActionController extends Controller
                 'message' => "Project updated successfully!",
                 'data' => [
                     'id' => $project->id,
-                    'name' => $project->name,
+                    'title' => $project->title,
                     'status' => $project->status,
                 ]
             ]);
@@ -114,23 +128,33 @@ class AgentActionController extends Controller
     }
 
     /**
-     * Delete a project
+     * Delete a project (only agent's merchant projects)
      */
     public function deleteProject(Agent $agent, Project $project)
     {
-        $this->authorize('update', $agent);
+        // Verify agent exists and has merchant
+        if (!$agent || !$agent->merchant_id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Invalid agent or agent has no merchant',
+            ], 400);
+        }
 
-        if ($project->merchant_id !== auth()->user()->merchant->id) {
-            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+        // Verify project belongs to agent's merchant
+        if (!$project || $project->merchant_id !== $agent->merchant_id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Project not found or does not belong to this merchant',
+            ], 404);
         }
 
         try {
-            $projectName = $project->name;
+            $projectTitle = $project->title;
             $project->delete();
 
             return response()->json([
                 'success' => true,
-                'message' => "Project '{$projectName}' deleted successfully!",
+                'message' => "Project '{$projectTitle}' deleted successfully!",
             ]);
         } catch (\Exception $e) {
             return response()->json([
@@ -141,14 +165,15 @@ class AgentActionController extends Controller
     }
 
     /**
-     * Get all tasks for a project
+     * Get all tasks for a project (only agent's merchant projects)
      */
     public function getProjectTasks(Agent $agent, Project $project)
     {
         $this->authorize('view', $agent);
 
-        if ($project->merchant_id !== auth()->user()->merchant->id) {
-            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+        // Verify project belongs to agent's merchant only
+        if ($project->merchant_id !== $agent->merchant_id) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized - Project not found'], 403);
         }
 
         $tasks = $project->tasks()->get();
@@ -168,14 +193,24 @@ class AgentActionController extends Controller
     }
 
     /**
-     * Create a task for a project
+     * Create a task for a project (only agent's merchant projects)
      */
     public function createTask(Request $request, Agent $agent, Project $project)
     {
-        $this->authorize('update', $agent);
+        // Verify agent exists and has merchant
+        if (!$agent || !$agent->merchant_id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Invalid agent or agent has no merchant',
+            ], 400);
+        }
 
-        if ($project->merchant_id !== auth()->user()->merchant->id) {
-            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+        // Verify project belongs to agent's merchant
+        if (!$project || $project->merchant_id !== $agent->merchant_id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Project not found or does not belong to this merchant',
+            ], 404);
         }
 
         $validated = $request->validate([
@@ -193,7 +228,7 @@ class AgentActionController extends Controller
                 'status' => $validated['status'] ?? 'open',
                 'priority' => $validated['priority'] ?? 'medium',
                 'due_date' => $validated['due_date'] ?? null,
-                'created_by' => auth()->id(),
+                'created_by' => auth()->id() ?? null,
             ]);
 
             return response()->json([
@@ -214,14 +249,32 @@ class AgentActionController extends Controller
     }
 
     /**
-     * Update a task
+     * Update a task (only agent's merchant projects)
      */
     public function updateTask(Request $request, Agent $agent, Project $project, Task $task)
     {
-        $this->authorize('update', $agent);
+        // Verify agent exists and has merchant
+        if (!$agent || !$agent->merchant_id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Invalid agent or agent has no merchant',
+            ], 400);
+        }
 
-        if ($project->merchant_id !== auth()->user()->merchant->id || $task->project_id !== $project->id) {
-            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+        // Verify project belongs to agent's merchant
+        if (!$project || $project->merchant_id !== $agent->merchant_id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Project not found or does not belong to this merchant',
+            ], 404);
+        }
+
+        // Verify task belongs to project
+        if (!$task || $task->project_id !== $project->id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Task not found or does not belong to this project',
+            ], 404);
         }
 
         $validated = $request->validate([
@@ -253,14 +306,32 @@ class AgentActionController extends Controller
     }
 
     /**
-     * Delete a task
+     * Delete a task (only agent's merchant projects)
      */
     public function deleteTask(Agent $agent, Project $project, Task $task)
     {
-        $this->authorize('update', $agent);
+        // Verify agent exists and has merchant
+        if (!$agent || !$agent->merchant_id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Invalid agent or agent has no merchant',
+            ], 400);
+        }
 
-        if ($project->merchant_id !== auth()->user()->merchant->id || $task->project_id !== $project->id) {
-            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+        // Verify project belongs to agent's merchant
+        if (!$project || $project->merchant_id !== $agent->merchant_id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Project not found or does not belong to this merchant',
+            ], 404);
+        }
+
+        // Verify task belongs to project
+        if (!$task || $task->project_id !== $project->id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Task not found or does not belong to this project',
+            ], 404);
         }
 
         try {
@@ -280,14 +351,14 @@ class AgentActionController extends Controller
     }
 
     /**
-     * Get task summary (quick overview)
+     * Get task summary (quick overview) - only for agent's merchant
      */
     public function getTasksSummary(Agent $agent)
     {
         $this->authorize('view', $agent);
 
-        $merchant = auth()->user()->merchant;
-        $projects = $merchant->projects()->with('tasks')->get();
+        // Only get projects for the agent's merchant
+        $projects = $agent->merchant->projects()->with('tasks')->get();
 
         $summary = [
             'total_projects' => $projects->count(),

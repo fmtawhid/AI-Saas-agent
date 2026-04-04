@@ -109,16 +109,9 @@
                     </li>
                     <li>
                         <a href="{{ route('merchant.projects.index') }}"
-                            class="flex items-center p-3 rounded-lg {{ request()->routeIs('merchant.projects.index') ? 'bg-primary-50 text-primary-700 border-l-4 border-primary-700' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900' }}">
+                            class="flex items-center p-3 rounded-lg {{ request()->routeIs('merchant.projects.*') ? 'bg-primary-50 text-primary-700 border-l-4 border-primary-700' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900' }}">
                             <i class="fas fa-list mr-3"></i>
                             Projects
-                        </a>
-                    </li>
-                    <li>
-                        <a href="{{ route('merchant.projects.my') }}"
-                            class="flex items-center p-3 rounded-lg {{ request()->routeIs('merchant.projects.my') ? 'bg-primary-50 text-primary-700 border-l-4 border-primary-700' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900' }}">
-                            <i class="fas fa-check-circle mr-3"></i>
-                            My Projects
                         </a>
                     </li>
                     <li>
